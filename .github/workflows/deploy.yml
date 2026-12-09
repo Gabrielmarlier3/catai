@@ -14,20 +14,17 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on:
+      group: oracle-production
+      labels: [self-hosted, linux, arm64, oracle-production]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v5
         with:
-          go-version-file: frontend/collector/go.mod
-          cache: false
-      - name: Test collector
-        working-directory: frontend/collector
-        run: go test ./...
-      - name: Validate landing
+          persist-credentials: false
+      - name: Test collector and validate landing on the Oracle builder
         run: |
-          test -s frontend/site/index.html
-          test -s frontend/site/feedback.html
+          sudo /usr/local/sbin/oracle-deployctl \
+            verify catai "$GITHUB_SHA" "$GITHUB_WORKSPACE"
 
   deploy:
     needs: verify
@@ -36,7 +33,7 @@ jobs:
       labels: [self-hosted, linux, arm64, oracle-production]
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Build ARM64 collector and deploy
